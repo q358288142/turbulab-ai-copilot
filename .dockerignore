@@ -1,0 +1,9 @@
+.venv/
+.env
+bin/
+__pycache__/
+.pytest_cache/
+data/agent.db*
+data/server.log
+data/tunnel.log
+data/chat_logs/

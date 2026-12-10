@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TURBULAB · 极速问答</title>
+  <style>
+    :root {
+      --bg: #07080a;
+      --surface: #0f1115;
+      --surface-2: #15181e;
+      --border: #1e222a;
+      --border-hover: #2d333f;
+      --neon: #b4ff39;
+      --ink: #f1f3f6;
+      --ink-2: #b4bcc8;
+      --muted: #68707e;
+      --amber: #e6a23c;
+      --red: #f05252;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Minimal Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 2px 6px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hover);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.02em;
+    }
+    .brand-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--neon);
+    }
+    .dot.off { background: var(--amber); }
+
+    /* Two Clean Core Boxes */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .panel.dragover {
+      border-color: var(--neon);
+      background: #111510;
+    }
+    .panel-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .drop-hint {
+      font-size: 11px;
+      color: #4f5764;
+    }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      color: var(--ink);
+      border: none;
+      padding: 2px 0;
+      font-size: 15px;
+      font-family: inherit;
+      line-height: 1.6;
+      outline: none;
+      resize: none;
+    }
+    textarea::placeholder { color: #474f5c; }
+
+    .preview-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .preview-bar img {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { border-color: var(--border-hover); color: var(--ink); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn.recording {
+      border-color: var(--red);
+      color: #ff8080;
+      background: rgba(240, 82, 82, 0.12);
+    }
+    .btn.submit {
+      background: var(--ink);
+      color: #07080a;
+      border-color: var(--ink);
+      font-weight: 600;
+      padding: 0 18px;
+    }
+    .btn.submit:hover { background: #ffffff; border-color: #ffffff; color: #07080a; }
+
+    /* Single Restrained Neon Accent: Copy Reply CTA */
+    .copy-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .copy-btn {
+      flex: 1;
+      height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: var(--neon);
+      color: #07080a;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: opacity 0.14s ease, transform 0.1s ease;
+    }
+    .copy-btn:hover { opacity: 0.92; }
+    .copy-btn:active { transform: scale(0.99); }
+
+    .meta-note {
+      display: none;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+    .meta-note.warn {
+      border-color: rgba(230, 162, 60, 0.4);
+      color: var(--amber);
+      background: rgba(230, 162, 60, 0.08);
+    }
+
+    /* Quiet Recent List */
+    .recent-wrap { margin-top: 4px; }
+    .recent-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .recent-head a { color: var(--ink-2); text-decoration: none; }
+    .recent-head a:hover { color: var(--ink); }
+    .recent-row {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .recent-text { min-width: 0; flex: 1; }
+    .recent-q {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .recent-a {
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .copy-mini {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-mini:hover { border-color: var(--border-hover); color: var(--ink); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      background: #161920;
+      color: var(--ink);
+      border: 1px solid var(--border-hover);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: none;
+      z-index: 99;
+      white-space: nowrap;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">T</div>
+        <span class="brand-name">TURBULAB</span>
+      </div>
+      <div class="status">
+        <span class="dot" id="api-dot"></span>
+        <span id="api-label">在线</span>
+      </div>
+    </header>
+
+    <!-- Box 1: Input (Paste / Voice / Drag & Drop Image) -->
+    <section class="panel" id="drop-zone">
+      <div class="panel-label">
+        <span>输入问题</span>
+        <span class="drop-hint" id="drop-hint">支持粘贴文字、语音、拖拽或 Ctrl+V 图片</span>
+      </div>
+
+      <textarea id="q-input" rows="4" placeholder="粘贴客户问题，拖入聊天截图，或点下方语音直接说..."></textarea>
+
+      <div id="img-preview" class="preview-bar">
+        <img id="img-preview-el" alt="预览" />
+        <span id="img-preview-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">图片已就绪</span>
+        <button class="copy-mini" style="margin-left:auto" onclick="clearImage()">移除</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="tool-group">
+          <button class="btn" id="btn-paste-go" onclick="pasteAndGenerate()">粘贴并生成</button>
+          <button class="btn" id="btn-voice" onclick="toggleVoiceRecord()">
+            <span id="voice-label">语音</span>
+          </button>
+          <input id="file-img" type="file" accept="image/*" style="display:none" onchange="onImgPicked(event)" />
+          <input id="file-audio" type="file" accept="audio/*" style="display:none" onchange="onAudioFilePicked(event)" />
+          <button class="btn" onclick="document.getElementById('file-img').click()">图片</button>
+          <button class="btn" onclick="clearAll()">清空</button>
+        </div>
+        <button class="btn submit" id="btn-gen" onclick="submitQuick()">生成</button>
+      </div>
+    </section>
+
+    <!-- Box 2: Copyable Output -->
+    <section class="panel">
+      <div class="panel-label">
+        <span>回复内容</span>
+        <span class="drop-hint">纯文本 · 可直接粘贴发送</span>
+      </div>
+      <div id="transcript-box" class="meta-note"></div>
+      <div id="warn-bar" class="meta-note warn"></div>
+      <textarea id="reply-output" rows="4" placeholder="生成的回复将显示在这里..."></textarea>
+      <div class="copy-bar">
+        <button class="copy-btn" onclick="copyReply()">复制回复</button>
+      </div>
+    </section>
+
+    <!-- Minimal Recent History -->
+    <div class="recent-wrap">
+      <div class="recent-head">
+        <span>最近记录</span>
+        <a href="/admin">全部记录</a>
+      </div>
+      <div id="recent-list"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let pendingImg = null;
+    let pendingImgUrl = "";
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let recordTimer = null;
+    let recordSeconds = 0;
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.style.display = "none", 2400);
+    }
+    function esc(s) {
+      return (s || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    async function copyTextSafe(text) {
+      if (!text) return false;
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      }
+    }
+
+    async function pasteAndGenerate() {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("no_read");
+        const clip = (await navigator.clipboard.readText() || "").trim();
+        if (!clip) return toast("剪贴板为空，请先复制客户问题");
+        document.getElementById("q-input").value = clip;
+        await submitQuick();
+      } catch (_) {
+        document.getElementById("q-input").focus();
+        toast("请长按输入框粘贴后点「生成」");
+      }
+    }
+
+    function pickBestAudioMime() {
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      if (typeof MediaRecorder === "undefined") return "";
+      for (const m of candidates) {
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+      }
+      return "";
+    }
+
+    async function toggleVoiceRecord() {
+      if (isRecording && mediaRecorder) {
+        stopVoiceRecord();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("file-audio").click();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = pickBestAudioMime();
+        audioChunks = [];
+        mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const actualMime = (mediaRecorder && mediaRecorder.mimeType) || mime || "audio/webm";
+          const blob = new Blob(audioChunks, { type: actualMime });
+          if (blob.size < 400) return toast("录音时间太短，请重说一次");
+          const ext = actualMime.includes("mp4") ? "m4a" : (actualMime.includes("ogg") ? "ogg" : "webm");
+          const audioFile = new File([blob], `voice.${ext}`, { type: actualMime });
+          await submitQuick(audioFile);
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        recordSeconds = 0;
+        const btn = document.getElementById("btn-voice");
+        btn.classList.add("recording");
+        document.getElementById("voice-label").textContent = "停止 0s";
+        recordTimer = setInterval(() => {
+          recordSeconds += 1;
+          document.getElementById("voice-label").textContent = `停止 ${recordSeconds}s`;
+          if (recordSeconds >= 60) stopVoiceRecord();
+        }, 1000);
+      } catch (_) {
+        toast("未获取麦克风权限，请在浏览器弹窗允许");
+      }
+    }
+
+    function stopVoiceRecord() {
+      isRecording = false;
+      clearInterval(recordTimer);
+      document.getElementById("btn-voice").classList.remove("recording");
+      document.getElementById("voice-label").textContent = "语音";
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+    }
+
+    async function onAudioFilePicked(e) {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (f) await submitQuick(f);
+    }
+
+    function onImgPicked(e) {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (f) setImage(f);
+    }
+
+    function setImage(file) {
+      if (!file || !file.type || !file.type.startsWith("image/")) {
+        return toast("请拖入图片文件");
+      }
+      pendingImg = file;
+      if (pendingImgUrl) URL.revokeObjectURL(pendingImgUrl);
+      pendingImgUrl = URL.createObjectURL(file);
+      document.getElementById("img-preview-el").src = pendingImgUrl;
+      document.getElementById("img-preview-name").textContent = file.name || "截图已添加";
+      document.getElementById("img-preview").style.display = "flex";
+    }
+
+    function clearImage() {
+      pendingImg = null;
+      if (pendingImgUrl) URL.revokeObjectURL(pendingImgUrl);
+      pendingImgUrl = "";
+      document.getElementById("img-preview").style.display = "none";
+    }
+
+    function clearAll() {
+      document.getElementById("q-input").value = "";
+      document.getElementById("reply-output").value = "";
+      document.getElementById("transcript-box").style.display = "none";
+      document.getElementById("warn-bar").style.display = "none";
+      clearImage();
+    }
+
+    // Paste image directly into textarea
+    document.getElementById("q-input").addEventListener("paste", (e) => {
+      const items = (e.clipboardData || {}).items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) { setImage(f); e.preventDefault(); break; }
+        }
+      }
+    });
+    document.getElementById("q-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        submitQuick();
+      }
+    });
+
+    // Drag & drop image anywhere on the input panel or page
+    const dropZone = document.getElementById("drop-zone");
+    const dropHint = document.getElementById("drop-hint");
+    let dragDepth = 0;
+
+    ["dragenter", "dragover"].forEach(ev => {
+      document.addEventListener(ev, (e) => {
+        e.preventDefault();
+        if (ev === "dragenter") dragDepth++;
+        dropZone.classList.add("dragover");
+        dropHint.textContent = "松手放入图片";
+      });
+    });
+    ["dragleave", "drop"].forEach(ev => {
+      document.addEventListener(ev, (e) => {
+        e.preventDefault();
+        if (ev === "dragleave") {
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth > 0) return;
+        } else {
+          dragDepth = 0;
+        }
+        dropZone.classList.remove("dragover");
+        dropHint.textContent = "支持粘贴文字、语音、拖拽或 Ctrl+V 图片";
+      });
+    });
+    document.addEventListener("drop", (e) => {
+      const files = (e.dataTransfer && e.dataTransfer.files) || [];
+      for (const f of files) {
+        if (f.type && f.type.startsWith("image/")) {
+          setImage(f);
+          toast("图片已放入，点「生成」即可");
+          break;
+        }
+      }
+    });
+
+    async function submitQuick(audioFile = null) {
+      const text = document.getElementById("q-input").value.trim();
+      if (!text && !audioFile && !pendingImg) return toast("请输入问题、语音或拖入图片");
+
+      const btnGen = document.getElementById("btn-gen");
+      const btnPaste = document.getElementById("btn-paste-go");
+      btnGen.disabled = true;
+      btnPaste.disabled = true;
+      btnGen.textContent = audioFile ? "识别中..." : "生成中...";
+
+      try {
+        const form = new FormData();
+        form.append("message", text);
+        if (audioFile) form.append("audio", audioFile);
+        if (pendingImg) form.append("image", pendingImg);
+
+        const res = await fetch("/api/quick/ask", { method: "POST", body: form });
+        if (res.status === 401) { window.location.href = "/login?next=/quick"; return; }
+        const data = await res.json();
+        if (!res.ok) {
+          toast(data.detail || "API 已关闭或请求失败");
+          loadRecent();
+          return;
+        }
+
+        const tb = document.getElementById("transcript-box");
+        if (data.transcript) {
+          tb.textContent = `语音识别：${data.transcript}`;
+          tb.style.display = "block";
+        } else {
+          tb.style.display = "none";
+        }
+
+        const wb = document.getElementById("warn-bar");
+        if (data.should_handoff) {
+          wb.textContent = `需本人确认：${data.handoff_reason || "涉及敏感操作"}`;
+          wb.style.display = "block";
+        } else {
+          wb.style.display = "none";
+        }
+
+        const reply = data.reply || "";
+        document.getElementById("reply-output").value = reply;
+        clearImage();
+
+        const autoCopied = await copyTextSafe(reply);
+        toast(autoCopied ? "已生成并自动复制" : "已生成，点击下方「复制回复」");
+        loadRecent();
+      } catch (_) {
+        toast("网络波动，请重试");
+      } finally {
+        btnGen.disabled = false;
+        btnPaste.disabled = false;
+        btnGen.textContent = "生成";
+      }
+    }
+
+    async function copyReply() {
+      const val = document.getElementById("reply-output").value.trim();
+      if (!val) return toast("暂无可复制内容");
+      const ok = await copyTextSafe(val);
+      toast(ok ? "已复制，直接粘贴发送" : "请长按回复框复制");
+    }
+
+    async function copyHistoric(text) {
+      const ok = await copyTextSafe(text);
+      toast(ok ? "已复制" : "复制失败");
+    }
+
+    async function loadRecent() {
+      try {
+        const res = await fetch("/api/quick/recent?limit=6");
+        if (res.status === 401) { window.location.href = "/login?next=/quick"; return; }
+        const data = await res.json();
+        const dot = document.getElementById("api-dot");
+        const lbl = document.getElementById("api-label");
+        if (data.api_enabled) {
+          dot.className = "dot";
+          lbl.textContent = "在线";
+        } else {
+          dot.className = "dot off";
+          lbl.textContent = "API 已关";
+        }
+        const items = data.items || [];
+        const box = document.getElementById("recent-list");
+        if (!items.length) {
+          box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px">暂无记录</div>';
+          return;
+        }
+        box.innerHTML = items.map(it => `
+          <div class="recent-row">
+            <div class="recent-text">
+              <div class="recent-q">${esc(it.question)}</div>
+              <div class="recent-a">${esc(it.reply)}</div>
+            </div>
+            <button class="copy-mini" onclick='copyHistoric(${JSON.stringify(it.reply)})'>复制</button>
+          </div>
+        `).join("");
+      } catch (_) {}
+    }
+
+    loadRecent();
+    setInterval(loadRecent, 10000);
+  </script>
+</body>
+</html>

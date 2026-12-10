@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TURBULAB · 湍流助理控制台</title>
+  <style>
+    :root {
+      --bg: #07080a;
+      --surface: #0f1115;
+      --surface-2: #15181e;
+      --border: #1e222a;
+      --border-hover: #2f3542;
+      --neon: #b4ff39;
+      --ink: #f1f3f6;
+      --ink-2: #b4bcc8;
+      --muted: #68707e;
+      --amber: #e6a23c;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #232832; border-radius: 999px; }
+
+    .wrap {
+      height: 100vh;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hover);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .title {
+      font-size: 14.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--neon);
+    }
+    .dot.off { background: var(--amber); }
+    .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s;
+    }
+    .btn:hover { border-color: var(--border-hover); color: var(--ink); }
+    .btn.api-on {
+      border-color: rgba(180, 255, 57, 0.4);
+      color: var(--ink);
+    }
+    .btn.api-off {
+      border-color: rgba(230, 162, 60, 0.45);
+      color: var(--amber);
+    }
+
+    .main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .left-top {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus { border-color: var(--border-hover); }
+
+    .chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 9px; }
+    .chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--ink);
+      color: #07080a;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+
+    .session-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .session-item {
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .session-item:hover { background: var(--surface-2); }
+    .session-item.active {
+      background: var(--surface-2);
+      border-color: var(--border-hover);
+    }
+    .s-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .s-ch { font-size: 10.5px; color: var(--muted); font-weight: 500; }
+    .s-prev {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .storage-foot {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .storage-foot code {
+      color: var(--ink-2);
+      font-size: 10.5px;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .chat-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg);
+    }
+    .msg { max-width: 78%; display: flex; flex-direction: column; }
+    .msg.customer { align-self: flex-start; }
+    .msg.ai, .msg.human { align-self: flex-end; align-items: flex-end; }
+    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .msg-meta a { color: var(--ink-2); text-decoration: underline; margin-left: 8px; cursor: pointer; }
+    .msg-meta a:hover { color: var(--ink); }
+    .bubble {
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.customer .bubble { background: var(--surface); border: 1px solid var(--border); color: var(--ink); }
+    .msg.ai .bubble, .msg.human .bubble { background: var(--surface-2); border: 1px solid var(--border-hover); color: var(--ink); }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #161920;
+      color: var(--ink);
+      border: 1px solid var(--border-hover);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      display: none;
+      z-index: 99;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">T</div>
+        <div>
+          <div class="title"><span class="dot" id="api-dot"></span>湍流助理控制台</div>
+          <div class="sub" id="stats-line">聊天记录查询 · API 状态开关</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn api-on" id="btn-api-switch" onclick="toggleApiSwitch()">
+          <span class="dot" id="switch-dot"></span>
+          <span id="switch-text">API 运行中</span>
+        </button>
+        <button class="btn" onclick="copyQuickUrl()">复制快速问答链接</button>
+        <button class="btn" onclick="window.open('/quick', '_blank')">打开快速问答</button>
+        <button class="btn" onclick="window.location.href='/api/sessions/export'">导出 (.md)</button>
+        <button class="btn" onclick="doLogout()">退出</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="card">
+        <div class="left-top">
+          <input id="search-input" placeholder="搜索聊天记录..." oninput="loadSessions()" />
+          <div class="chips" id="ch-chips">
+            <button class="chip active" data-ch="all" onclick="setChannel('all')">全部 <span id="cnt-all">0</span></button>
+            <button class="chip" data-ch="quick" onclick="setChannel('quick')">快问 <span id="cnt-quick">0</span></button>
+            <button class="chip" data-ch="web" onclick="setChannel('web')">网页 <span id="cnt-web">0</span></button>
+            <button class="chip" data-ch="wecom" onclick="setChannel('wecom')">企微 <span id="cnt-wecom">0</span></button>
+            <button class="chip" data-ch="xhs_shop" onclick="setChannel('xhs_shop')">店铺 <span id="cnt-xhs_shop">0</span></button>
+            <button class="chip" data-ch="xhs_dm" onclick="setChannel('xhs_dm')">私信 <span id="cnt-xhs_dm">0</span></button>
+          </div>
+        </div>
+
+        <div id="session-list" class="session-list"></div>
+
+        <div class="storage-foot">
+          <span>存储目录</span>
+          <code id="storage-path">data/agent.db</code>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="chat-head">
+          <div>
+            <div style="font-size:14px;font-weight:600" id="active-title">选择左侧记录查看</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px" id="active-sub">所有记录自动归档，知识库定期通过 Skill 统一更新</div>
+          </div>
+        </div>
+        <div id="chat-stream" class="stream">
+          <div style="color:var(--muted);margin:auto;font-size:12.5px">暂无选中记录</div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let apiEnabled = true;
+    let channelFilter = "all";
+    let activeSid = "";
+    let publicQuickUrl = "";
+
+    const chNames = {
+      quick: "快问",
+      web: "网页",
+      wecom: "企微",
+      "wecom:aibot": "企微",
+      xhs_shop: "店铺",
+      xhs_dm: "私信",
+    };
+    function fmtCh(ch) {
+      const k = (ch || "web").toLowerCase();
+      if (chNames[k]) return chNames[k];
+      if (k.startsWith("wecom")) return "企微";
+      return k;
+    }
+    function esc(s) {
+      return (s || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 2400);
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        if (res.status === 401) { window.location.href = "/login"; return; }
+        const s = await res.json();
+        apiEnabled = (s.auto_reply_enabled !== false);
+        publicQuickUrl = s.public_quick_url || "";
+        document.getElementById("stats-line").textContent =
+          `${s.total_sessions || 0} 条会话 · ${s.total_messages || 0} 条消息 · ${s.llm_model || "gemini-4-neon"}`;
+        if (s.storage_db_path) document.getElementById("storage-path").textContent = s.storage_db_path;
+
+        const sw = document.getElementById("btn-api-switch");
+        const dot1 = document.getElementById("api-dot");
+        const dot2 = document.getElementById("switch-dot");
+        const txt = document.getElementById("switch-text");
+        sw.className = apiEnabled ? "btn api-on" : "btn api-off";
+        dot1.className = apiEnabled ? "dot" : "dot off";
+        dot2.className = apiEnabled ? "dot" : "dot off";
+        txt.textContent = apiEnabled ? "API 运行中" : "API 已关闭";
+      } catch (_) {}
+    }
+
+    async function toggleApiSwitch() {
+      const next = !apiEnabled;
+      const res = await fetch("/api/auto-reply-switch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: next }),
+      });
+      if (res.status === 401) { window.location.href = "/login"; return; }
+      const data = await res.json();
+      apiEnabled = !!data.auto_reply_enabled;
+      toast(apiEnabled ? "API 已开启" : "API 已关闭");
+      refreshStatus();
+    }
+
+    async function copyQuickUrl() {
+      const url = publicQuickUrl || (window.location.origin + "/quick");
+      try {
+        await navigator.clipboard.writeText(url);
+        toast("已复制快速问答链接");
+      } catch (_) {
+        prompt("请复制快速问答链接：", url);
+      }
+    }
+
+    async function doLogout() {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/login";
+    }
+
+    function setChannel(ch) {
+      channelFilter = ch;
+      document.querySelectorAll("#ch-chips .chip").forEach(b => b.classList.toggle("active", b.dataset.ch === ch));
+      loadSessions();
+    }
+
+    async function loadSessions() {
+      const q = document.getElementById("search-input").value.trim();
+      const chParam = channelFilter !== "all" ? `&channel=${encodeURIComponent(channelFilter)}` : "";
+      const res = await fetch(`/api/sessions?search=${encodeURIComponent(q)}${chParam}`);
+      if (res.status === 401) { window.location.href = "/login"; return; }
+      const data = await res.json();
+      const counts = data.channel_counts || {};
+      ["all", "quick", "web", "wecom", "xhs_shop", "xhs_dm"].forEach(k => {
+        const el = document.getElementById("cnt-" + k);
+        if (el) el.textContent = counts[k] || 0;
+      });
+      const list = document.getElementById("session-list");
+      const sessions = data.sessions || [];
+      if (!sessions.length) {
+        list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px;font-size:12px">暂无记录</div>';
+        return;
+      }
+      list.innerHTML = sessions.map(s => `
+        <div class="session-item ${s.session_id === activeSid ? 'active' : ''}" onclick="openSession('${esc(s.session_id)}')">
+          <div class="s-top">
+            <span>${esc(s.customer_label)}</span>
+            <span class="s-ch">${esc(fmtCh(s.channel))}</span>
+          </div>
+          <div class="s-prev">${esc(s.last_message || '暂无消息')}</div>
+        </div>
+      `).join("");
+    }
+
+    async function openSession(sid, silent = false) {
+      activeSid = sid;
+      const res = await fetch(`/api/sessions/${encodeURIComponent(sid)}/messages`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const s = data.session;
+      document.getElementById("active-title").textContent = `${s.customer_label} · ${fmtCh(s.channel)}`;
+      document.getElementById("active-sub").textContent = `共 ${(data.messages || []).length} 条记录`;
+      const stream = document.getElementById("chat-stream");
+      stream.innerHTML = (data.messages || []).map(m => {
+        const who = m.sender === "customer" ? "提问" : (m.sender === "human" ? "本人" : "回复");
+        const t = new Date(m.created_at * 1000).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+        const copyLink = m.sender !== "customer"
+          ? `<a onclick='copyMsg(${JSON.stringify(m.content)})'>复制</a>` : "";
+        return `
+          <div class="msg ${m.sender}">
+            <div class="msg-meta">${who} · ${t}${m.handoff_reason ? ' · ' + esc(m.handoff_reason) : ''}${copyLink}</div>
+            <div class="bubble">${esc(m.content)}</div>
+          </div>`;
+      }).join("");
+      if (!silent) stream.scrollTop = stream.scrollHeight;
+      if (!silent) loadSessions();
+    }
+
+    async function copyMsg(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("已复制");
+      } catch (_) {
+        prompt("请复制：", text);
+      }
+    }
+
+    refreshStatus();
+    loadSessions();
+    setInterval(() => {
+      refreshStatus();
+      loadSessions();
+      if (activeSid) openSession(activeSid, true);
+    }, 5000);
+  </script>
+</body>
+</html>

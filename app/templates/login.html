@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 · TURBULAB</title>
+  <style>
+    :root {
+      --bg: #07080a;
+      --surface: #0f1115;
+      --surface-2: #15181e;
+      --border: #1e222a;
+      --border-hover: #303744;
+      --neon: #b4ff39;
+      --ink: #f1f3f6;
+      --muted: #6c7482;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      width: 100%;
+      max-width: 368px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 22px;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hover);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--neon); }
+    .sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 13px 0 6px;
+    }
+    input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--border-hover); }
+    button {
+      width: 100%;
+      margin-top: 20px;
+      height: 42px;
+      border: none;
+      border-radius: 10px;
+      background: var(--ink);
+      color: #07080a;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #ffffff; }
+    button:disabled { opacity: 0.45; }
+    .err {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #f05252;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <form class="card" onsubmit="doLogin(event)">
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <div class="title">TURBULAB <span class="dot"></span></div>
+        <div class="sub">管理员登录</div>
+      </div>
+    </div>
+    <label>账号</label>
+    <input id="username" autocomplete="username" placeholder="输入账号" required />
+    <label>密码</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="输入密码" required />
+    <div id="err" class="err"></div>
+    <button id="submit-btn" type="submit">登录</button>
+  </form>
+  <script>
+    async function doLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById("submit-btn");
+      const err = document.getElementById("err");
+      err.textContent = "";
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("username").value.trim(),
+            password: document.getElementById("password").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          err.textContent = data.detail || "账号或密码错误";
+        } else {
+          const next = new URLSearchParams(window.location.search).get("next") || "/admin";
+          window.location.href = (next.startsWith("/") && !next.startsWith("//")) ? next : "/admin";
+        }
+      } catch (_) {
+        err.textContent = "网络异常，请重试";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

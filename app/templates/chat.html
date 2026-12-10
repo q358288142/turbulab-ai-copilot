@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>湍流助理</title>
+  <style>
+    :root {
+      --shell-top: #eceef0;
+      --shell-bot: #dfe1e5;
+      --border: #c9ccd1;
+      --highlight: rgba(255, 255, 255, 0.82);
+      --ink: #1a1c1f;
+      --muted: #767c87;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: radial-gradient(circle at 20% 0%, #dadce0 0%, #c6c8cd 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .viewport {
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .chat-shell {
+      width: 100%;
+      max-width: 680px;
+      height: 100%;
+      max-height: 880px;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--shell-top) 0%, var(--shell-bot) 100%);
+      border: 1px solid var(--highlight);
+      border-radius: 24px;
+      box-shadow: 0 20px 48px rgba(18, 22, 28, 0.13), inset 0 1px 0 var(--highlight);
+      overflow: hidden;
+    }
+    @media (max-width: 680px) {
+      .viewport { padding: 0; }
+      .chat-shell { border-radius: 0; border: none; max-height: none; }
+    }
+    header {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(242, 244, 246, 0.78);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #22252a, #111317);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255,255,255,0.16);
+      flex-shrink: 0;
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+    }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    .msg-row.bot { align-self: flex-start; align-items: flex-start; }
+    .bubble {
+      padding: 11px 15px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-row.user .bubble {
+      background: linear-gradient(180deg, #25282e 0%, #16181c 100%);
+      color: #f8fafc;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.13);
+    }
+    .msg-row.bot .bubble {
+      background: linear-gradient(180deg, #f8f9fb 0%, #eceef1 100%);
+      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-bottom-left-radius: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+    .bubble img {
+      max-width: 220px;
+      max-height: 220px;
+      border-radius: 10px;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .composer-wrap {
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: rgba(235, 237, 240, 0.88);
+      flex-shrink: 0;
+    }
+    .preview-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      background: #f4f5f7;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .preview-bar img { width: 36px; height: 36px; object-fit: cover; border-radius: 7px; }
+    .preview-remove { margin-left: auto; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 15px; }
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: #f4f5f7;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px 6px 6px 8px;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.04), 0 1px 0 #fff;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #fff 0%, #eceef1 100%);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    textarea {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-family: inherit;
+      line-height: 1.45;
+      padding: 7px 6px;
+      max-height: 100px;
+      resize: none;
+      outline: none;
+    }
+    .send-btn {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(180deg, #272a30 0%, #15171a 100%);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+    }
+    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <main class="chat-shell">
+      <header>
+        <div class="avatar">T</div>
+        <div>
+          <div class="title">湍流助理</div>
+          <div class="sub">TurbuLAB 空间出图系统</div>
+        </div>
+      </header>
+
+      <div id="messages" class="messages">
+        <div class="msg-row bot">
+          <div class="bubble">你好，我是湍流助理，关于系统的问题直接发文字或截图就行。</div>
+        </div>
+      </div>
+
+      <div class="composer-wrap">
+        <div id="preview-bar" class="preview-bar">
+          <img id="preview-img" src="" alt="预览" />
+          <span id="preview-name">图片已就绪</span>
+          <button class="preview-remove" onclick="clearImage()">✕</button>
+        </div>
+        <div class="composer">
+          <input id="file-input" type="file" accept="image/*" style="display:none" onchange="onFilePicked(event)" />
+          <button class="icon-btn" title="发图" onclick="document.getElementById('file-input').click()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          </button>
+          <textarea id="input" rows="1" placeholder="输入文字或发送截图..." onkeydown="onKeyDown(event)"></textarea>
+          <button id="send-btn" class="send-btn" onclick="sendMessage()">发送</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const sessionKey = "turbulab_chat_sid_v2";
+    let sessionId = localStorage.getItem(sessionKey);
+    if (!sessionId) {
+      sessionId = "web-" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+      localStorage.setItem(sessionKey, sessionId);
+    }
+
+    let lastMsgId = 0;
+    let renderedIds = new Set();
+    let pendingFile = null;
+    let pendingPreviewUrl = "";
+    let busy = false;
+
+    const msgBox = document.getElementById("messages");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("send-btn");
+
+    inputEl.addEventListener("input", () => {
+      inputEl.style.height = "auto";
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 100) + "px";
+    });
+    inputEl.addEventListener("paste", (e) => {
+      const items = (e.clipboardData || {}).items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) { setPendingImage(file); e.preventDefault(); break; }
+        }
+      }
+    });
+
+    function onFilePicked(e) {
+      const file = e.target.files && e.target.files[0];
+      if (file) setPendingImage(file);
+      e.target.value = "";
+    }
+    function setPendingImage(file) {
+      pendingFile = file;
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      pendingPreviewUrl = URL.createObjectURL(file);
+      document.getElementById("preview-img").src = pendingPreviewUrl;
+      document.getElementById("preview-name").textContent = file.name || "图片已就绪";
+      document.getElementById("preview-bar").style.display = "flex";
+    }
+    function clearImage() {
+      pendingFile = null;
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      pendingPreviewUrl = "";
+      document.getElementById("preview-bar").style.display = "none";
+    }
+
+    function appendMessage(role, text, opts = {}) {
+      if (opts.id && renderedIds.has(opts.id)) return;
+      if (opts.id) {
+        renderedIds.add(opts.id);
+        lastMsgId = Math.max(lastMsgId, opts.id);
+      }
+      const row = document.createElement("div");
+      row.className = "msg-row " + role;
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      if (opts.imgUrl) {
+        const img = document.createElement("img");
+        img.src = opts.imgUrl;
+        bubble.appendChild(img);
+      }
+      if (text) {
+        const span = document.createElement("span");
+        span.textContent = text;
+        bubble.appendChild(span);
+      }
+      row.appendChild(bubble);
+      msgBox.appendChild(row);
+      msgBox.scrollTop = msgBox.scrollHeight;
+      return row;
+    }
+
+    function onKeyDown(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    async function pollUpdates() {
+      if (busy) return;
+      try {
+        const res = await fetch(`/api/public/poll?session_id=${encodeURIComponent(sessionId)}&after_id=${lastMsgId}`);
+        if (!res.ok || busy) return;
+        const data = await res.json();
+        if (busy) return;
+        for (const m of (data.messages || [])) {
+          if (renderedIds.has(m.id)) continue;
+          if (m.sender === "customer") {
+            appendMessage("user", m.content, { id: m.id });
+          } else {
+            appendMessage("bot", m.content, { id: m.id });
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function sendMessage() {
+      if (busy) return;
+      const text = inputEl.value.trim();
+      const file = pendingFile;
+      if (!text && !file) return;
+
+      busy = true;
+      sendBtn.disabled = true;
+
+      let localImgUrl = file ? URL.createObjectURL(file) : "";
+      appendMessage("user", text || (file ? "" : ""), { imgUrl: localImgUrl });
+
+      inputEl.value = "";
+      inputEl.style.height = "auto";
+      clearImage();
+
+      const loadingRow = document.createElement("div");
+      loadingRow.className = "msg-row bot";
+      loadingRow.innerHTML = '<div class="bubble" style="color:var(--muted)">正在输入...</div>';
+      msgBox.appendChild(loadingRow);
+      msgBox.scrollTop = msgBox.scrollHeight;
+
+      try {
+        const form = new FormData();
+        form.append("session_id", sessionId);
+        form.append("message", text);
+        const srcParam = new URLSearchParams(window.location.search).get("src") || "web";
+        form.append("source", srcParam);
+        if (file) form.append("image", file);
+
+        const res = await fetch("/api/public/chat", { method: "POST", body: form });
+        const data = await res.json();
+        loadingRow.remove();
+
+        if (!res.ok) {
+          appendMessage("bot", data.detail || "当前咨询较多，请稍后再试。");
+        } else {
+          if (data.customer_msg_id) {
+            renderedIds.add(data.customer_msg_id);
+            lastMsgId = Math.max(lastMsgId, data.customer_msg_id);
+          }
+          if (data.bot_msg_id && !data.queued_for_human && data.reply) {
+            appendMessage("bot", data.reply, { id: data.bot_msg_id });
+          } else if (data.bot_msg_id) {
+            renderedIds.add(data.bot_msg_id);
+            lastMsgId = Math.max(lastMsgId, data.bot_msg_id);
+          }
+        }
+      } catch (_) {
+        loadingRow.remove();
+        appendMessage("bot", "网络波动，请再发一次。");
+      } finally {
+        busy = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    pollUpdates();
+    setInterval(pollUpdates, 2500);
+  </script>
+</body>
+</html>
